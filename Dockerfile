@@ -25,6 +25,9 @@ RUN pnpm --filter @vod/server build
 
 # Runtime image.
 FROM base AS runtime
+# Chromium helpers orphaned by a closed or crashed browser get reparented to PID 1.
+# node never reaps them, so without an init they pile up as zombies (1000+ in 5 days).
+RUN apt-get update && apt-get install -y --no-install-recommends tini && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production
 # Bind to all interfaces inside the container; publish the port deliberately.
 ENV HOST=0.0.0.0
@@ -41,4 +44,5 @@ VOLUME /data
 EXPOSE 3000
 WORKDIR /app/apps/server
 # The browser profiles + SQLite live under /data (mounted volume).
+ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["node", "dist/main.js"]
